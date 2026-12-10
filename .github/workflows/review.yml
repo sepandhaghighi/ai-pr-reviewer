@@ -36,7 +36,9 @@ jobs:
       - name: Checkout reviewer tool
         uses: actions/checkout@v4
         with:
+          repository: ${{ github.action_repository }}
           path: reviewer
+          persist-credentials: false
 
       - name: Checkout target repository (read-only)
         uses: actions/checkout@v4
