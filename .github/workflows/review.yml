@@ -3,22 +3,32 @@ name: Reusable Serverless AI PR Reviewer
 on:
   workflow_call:
     inputs:
-      config_path:
-        description: Path to config file inside target repository
+      reviewer_repo:
+        description: "Public repository hosting scripts/ai_reviewer.py (owner/repo)"
         required: false
         type: string
-        default: .ai-reviewer.toml
+        default: "your-org/ai-pr-reviewer"
+      reviewer_ref:
+        description: "Branch, tag, or SHA in reviewer_repo"
+        required: false
+        type: string
+        default: "main"
+      config_path:
+        description: "Path to config file inside target repository"
+        required: false
+        type: string
+        default: ".ai-reviewer.toml"
       python_version:
-        description: Python version to run
+        description: "Python version to run"
         required: false
         type: string
         default: "3.12"
     secrets:
       bot_github_token:
-        description: Token for the dedicated reviewer GitHub account
+        description: "Token for the dedicated reviewer GitHub account"
         required: true
       ai_api_key:
-        description: API key for the selected AI provider
+        description: "API key for the selected AI provider"
         required: true
 
 permissions:
@@ -33,13 +43,6 @@ jobs:
       github.event.comment.user.type != 'Bot'
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout reviewer tool
-        uses: actions/checkout@v4
-        with:
-          repository: ${{ github.action_repository }}
-          path: reviewer
-          persist-credentials: false
-
       - name: Checkout target repository (read-only)
         uses: actions/checkout@v4
         with:
@@ -51,6 +54,15 @@ jobs:
         with:
           python-version: ${{ inputs.python_version }}
 
+      - name: Download reviewer script
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/reviewer
+          curl -fsSL \
+            "https://raw.githubusercontent.com/${{ inputs.reviewer_repo }}/${{ inputs.reviewer_ref }}/scripts/ai_reviewer.py" \
+            -o /tmp/reviewer/ai_reviewer.py
+          ls -la /tmp/reviewer/ai_reviewer.py
+
       - name: Run AI PR Reviewer
         env:
           GITHUB_EVENT_PATH: ${{ github.event_path }}
@@ -59,4 +71,4 @@ jobs:
           BOT_GITHUB_TOKEN: ${{ secrets.bot_github_token }}
           AI_API_KEY: ${{ secrets.ai_api_key }}
           AI_REVIEWER_CONFIG: target_repo/${{ inputs.config_path }}
-        run: python3 reviewer/scripts/ai_reviewer.py
+        run: python3 /tmp/reviewer/ai_reviewer.py
