@@ -7,7 +7,7 @@ on:
         description: "Public repository hosting scripts/ai_reviewer.py (owner/repo)"
         required: false
         type: string
-        default: "your-org/ai-pr-reviewer"
+        default: "sepandhaghighi/ai-pr-reviewer"
       reviewer_ref:
         description: "Branch, tag, or SHA in reviewer_repo"
         required: false
