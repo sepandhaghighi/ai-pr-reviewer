@@ -1,0 +1,46 @@
+name: AI PR Reviewer
+description: AI-powered GitHub Pull Request reviewer
+
+author: Your Name
+
+branding:
+  icon: code
+  color: blue
+
+inputs:
+  bot_github_token:
+    description: GitHub token for the reviewer bot
+    required: true
+
+  ai_api_key:
+    description: API key for the selected AI provider
+    required: true
+
+  config_path:
+    description: Path to the reviewer configuration file
+    required: false
+    default: .ai-reviewer.toml
+
+  python_version:
+    description: Python version
+    required: false
+    default: "3.12"
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python_version }}
+
+    - name: Run AI PR Reviewer
+      shell: bash
+      env:
+        GITHUB_EVENT_PATH: ${{ github.event_path }}
+        GITHUB_REPOSITORY: ${{ github.repository }}
+        GITHUB_SERVER_URL: ${{ github.server_url }}
+        BOT_GITHUB_TOKEN: ${{ inputs.bot_github_token }}
+        AI_API_KEY: ${{ inputs.ai_api_key }}
+        AI_REVIEWER_CONFIG: ${{ inputs.config_path }}
+      run: python "${{ github.action_path }}/scripts/ai_reviewer.py"

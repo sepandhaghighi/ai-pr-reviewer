@@ -319,7 +319,7 @@ def run() -> int:
     event_path = os.environ.get("GITHUB_EVENT_PATH", "")
     repo = os.environ.get("GITHUB_REPOSITORY", "")
     token = os.environ.get("BOT_GITHUB_TOKEN") or os.environ.get("GITHUB_TOKEN", "")
-    config_path = os.environ.get("AI_REVIEWER_CONFIG", "target_repo/.ai-reviewer.toml")
+    config_path = os.environ.get("AI_REVIEWER_CONFIG", ".ai-reviewer.toml")
 
     if not event_path or not os.path.isfile(event_path):
         raise ReviewerError("GITHUB_EVENT_PATH is missing.")
