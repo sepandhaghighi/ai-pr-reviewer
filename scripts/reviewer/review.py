@@ -4,9 +4,8 @@ import json
 import os
 import re
 import fnmatch
-
 from typing import Any
-
+from memor import Prompt, PromptTemplate
 from reviewer.config import load_config
 from reviewer.github import GitHubClient
 from reviewer.llm import call_llm
@@ -42,26 +41,49 @@ def filter_diff(diff_text: str, ignore_patterns: list[str], max_chars: int) -> t
     return combined, truncated
 
 
-def build_prompt(pr: dict[str, Any], diff_text: str, extra_note: str, truncated: bool) -> str:
-    title = pr.get("title", "")
-    body = (pr.get("body") or "").strip() or "(No description provided)"
-    author = (pr.get("user") or {}).get("login", "unknown")
-    base_ref = (pr.get("base") or {}).get("ref", "")
-    head_ref = (pr.get("head") or {}).get("ref", "")
 
-    lines = [
-        f"# Pull Request: {title}",
-        f"- **Author:** @{author}",
-        f"- **Branch:** `{head_ref}` -> `{base_ref}`",
-        f"- **Diff Truncated:** {'Yes' if truncated else 'No'}",
-        "",
-        "## Description",
-        body,
-    ]
-    if extra_note:
-        lines.extend(["", "## Extra Instructions From Comment", extra_note])
-    lines.extend(["", "## Diff", "```diff", diff_text, "```"])
-    return "\n".join(lines)
+def build_prompt(
+    pr: dict[str, Any],
+    diff_text: str,
+    extra_note: str,
+    truncated: bool,
+) -> str:
+    template = PromptTemplate(
+        title="GitHub Pull Request Review",
+        content=(
+            "# Pull Request: {title}\n"
+            "- **Author:** @{author}\n"
+            "- **Branch:** `{head_ref}` -> `{base_ref}`\n"
+            "- **Diff Truncated:** {truncated}\n\n"
+            "## Description\n"
+            "{body}\n"
+            "{extra_note_section}"
+            "\n## Diff\n"
+            "```diff\n"
+            "{diff_text}\n"
+            "```"
+        ),
+        custom_map={
+            "title": str(pr.get("title", "")),
+            "author": str((pr.get("user") or {}).get("login", "unknown")),
+            "head_ref": str((pr.get("head") or {}).get("ref", "")),
+            "base_ref": str((pr.get("base") or {}).get("ref", "")),
+            "truncated": "Yes" if truncated else "No",
+            "body": (pr.get("body") or "").strip() or "(No description provided)",
+            "extra_note_section": (
+                f"\n## Extra Instructions From Comment\n{extra_note}\n"
+                if extra_note else ""
+            ),
+            "diff_text": diff_text,
+        },
+    )
+
+    prompt = Prompt(
+        message="",
+        template=template,
+    )
+
+    return prompt.render()
 
 
 def run() -> int:
