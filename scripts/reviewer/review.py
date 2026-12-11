@@ -110,8 +110,8 @@ def run() -> int:
     pr_number = int(issue.get("number") or 0)
 
     cfg = load_config(config_path)
-
-    if cfg.reviewer.allowed_users and comment_author.lower() not in cfg.reviewer.allowed_users:
+    
+    if not comment_author or comment_author.lower() not in cfg.reviewer.allowed_users:
         print(f"@{comment_author} is not permitted to trigger reviews.")
         return 0
 

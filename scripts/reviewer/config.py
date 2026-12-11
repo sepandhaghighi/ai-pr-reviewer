@@ -70,7 +70,7 @@ def load_config(path: str) -> AppConfig:
     return AppConfig(
         reviewer=ReviewerConfig(
             mention=str(rev.get("mention", "@ai-reviewer review")).strip(),
-            allowed_users=[str(u).lstrip("@").lower() for u in rev.get("allowed_users", [])],
+            allowed_users=[str(u).strip().lstrip("@").lower() for u in rev.get("allowed_users", []) if str(u).strip()],
             post_pr_comment=bool(rev.get("post_pr_comment", True)),
             review_event=review_event,
             max_diff_chars=max_diff_chars,
